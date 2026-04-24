@@ -30,18 +30,28 @@ final class TVMovieListViewModel {
     private func enrichMoviesWithTMDb() async {
         guard await tmdbService.isConfigured else { return }
 
+        let maxConcurrent = 4
         await withTaskGroup(of: (Int, TMDbMovieInfo?).self) { group in
-            for (index, movie) in movies.enumerated() {
+            var pendingMovies = movies.enumerated().makeIterator()
+            var inFlight = 0
+
+            func addNext() {
+                guard inFlight < maxConcurrent, let (index, movie) = pendingMovies.next() else { return }
+                inFlight += 1
                 group.addTask {
                     let info = await self.tmdbService.fetchMovieInfo(for: movie.title)
                     return (index, info)
                 }
             }
 
+            for _ in 0..<min(maxConcurrent, movies.count) { addNext() }
+
             for await (index, info) in group {
+                inFlight -= 1
                 if let info = info, index < movies.count {
                     movies[index].tmdbInfo = info
                 }
+                addNext()
             }
         }
     }

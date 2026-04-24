@@ -12,6 +12,7 @@ struct MovieConnection: Identifiable, Hashable {
 
     enum RelationshipType: String, CaseIterable {
         case inspiredBy = "inspired by"
+        case influences = "influences"
         case basedOn = "based on"
         case remake = "remake of"
         case sequel = "sequel to"
@@ -25,6 +26,7 @@ struct MovieConnection: Identifiable, Hashable {
         var icon: String {
             switch self {
             case .inspiredBy: return "lightbulb"
+            case .influences: return "lightbulb.fill"
             case .basedOn: return "book"
             case .remake: return "arrow.2.squarepath"
             case .sequel: return "arrow.right"

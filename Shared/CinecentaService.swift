@@ -2,6 +2,9 @@ import Foundation
 
 // MARK: - HTML Entity Decoding
 
+private let htmlDecimalEntityRegex = try? NSRegularExpression(pattern: "&#(\\d+);")
+private let htmlHexEntityRegex = try? NSRegularExpression(pattern: "&#[xX]([0-9a-fA-F]+);")
+
 extension String {
     /// Decodes HTML character entities (e.g., &amp; -> &, &#39; -> ')
     var htmlDecoded: String {
@@ -39,7 +42,7 @@ extension String {
         }
 
         // Numeric entities (decimal): &#39; -> '
-        if let regex = try? NSRegularExpression(pattern: "&#(\\d+);") {
+        if let regex = htmlDecimalEntityRegex {
             let range = NSRange(result.startIndex..., in: result)
             let matches = regex.matches(in: result, range: range).reversed()
             for match in matches {
@@ -55,7 +58,7 @@ extension String {
         }
 
         // Numeric entities (hexadecimal): &#x27; -> '
-        if let regex = try? NSRegularExpression(pattern: "&#[xX]([0-9a-fA-F]+);") {
+        if let regex = htmlHexEntityRegex {
             let range = NSRange(result.startIndex..., in: result)
             let matches = regex.matches(in: result, range: range).reversed()
             for match in matches {

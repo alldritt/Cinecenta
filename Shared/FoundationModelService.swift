@@ -268,7 +268,7 @@ extension FoundationModelService {
             case "influenced_by":
                 relationshipType = .inspiredBy
             case "influenced":
-                relationshipType = .inspiredBy
+                relationshipType = .influences
             case "based_on":
                 relationshipType = .basedOn
             case "remake":

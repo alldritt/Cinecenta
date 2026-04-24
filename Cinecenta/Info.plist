@@ -6,7 +6,7 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>com.example.Cinecenta</string>
+			<string>com.latenightsw.Cinecenta</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>cinecenta</string>
@@ -19,7 +19,6 @@
 		<string>primevideo</string>
 		<string>disneyplus</string>
 		<string>hulu</string>
-		<string>hbomax</string>
 		<string>max</string>
 		<string>paramountplus</string>
 		<string>peacock</string>

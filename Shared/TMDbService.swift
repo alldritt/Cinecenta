@@ -367,6 +367,54 @@ struct ParsedTitle {
 /// Intelligent title matching for TMDb searches
 enum TitleMatcher {
 
+    // MARK: - Cached Regexes
+
+    private static let eventRegexes: [NSRegularExpression] = [
+        #"\s*[–—\-]\s*[Pp]resented\s+by\s+.*$"#,
+        #"\s*[–—\-]\s*[Ii]ntroduced\s+by\s+.*$"#,
+        #"\s*[–—\-]\s*[Hh]osted\s+by\s+.*$"#,
+        #"\s*[–—\-]\s*[Ww]ith\s+.*$"#,
+        #"\s*[–—\-]\s*[Ll]ive\s+.*$"#,
+        #"\s*[–—\-]\s*[Ss]pecial\s+.*$"#,
+        #"\s*\+\s*[Ss]hort[s]?.*$"#,
+        #"\s*\+\s*Q&?A.*$"#,
+        #"\s*[–—\-]\s*Q&?A.*$"#,
+        #"\s*\([Ww]ith\s+Q&?A\)$"#,
+        #"\s*\([Ll]ive\s+[Cc]ommentary\)$"#,
+        #"\s*[–—\-]\s*[Ss]ing[\s\-]?[Aa]long.*$"#,
+        #"\s*[–—\-]\s*[Dd]ouble\s+[Ff]eature.*$"#,
+        #"\s*[–—\-]\s*[Mm]arathon.*$"#,
+        #"\s*[–—\-]\s*[Ff]ree\s+[Ss]creening.*$"#,
+        #"\s*[–—\-]\s*[Ss]neak\s+[Pp]review.*$"#,
+        #"\s*[–—\-]\s*[Aa]dvance\s+[Ss]creening.*$"#,
+        #"\s*:\s*[Tt]he\s+[Ee]xperience.*$"#,
+    ].compactMap { try? NSRegularExpression(pattern: $0) }
+
+    private static let bracketYearRegex = try? NSRegularExpression(
+        pattern: #"\s*[\(\[](19\d{2}|20\d{2})[\)\]]\s*$"#
+    )
+    private static let standaloneYearRegex = try? NSRegularExpression(
+        pattern: #"\s+(19\d{2}|20\d{2})\s*$"#
+    )
+
+    private static let specialEditionRegexes: [NSRegularExpression] = {
+        let markers = [
+            "director's cut", "directors cut", "extended cut", "extended edition",
+            "special edition", "final cut", "theatrical cut", "unrated", "remastered",
+            "restored", "reconstructed", "anniversary edition", "collector's edition",
+            "4k restoration", "4k remaster", "criterion"
+        ]
+        return markers.flatMap { marker -> [NSRegularExpression] in
+            let patterns = [
+                "\\s*[:\\-–—]\\s*\(marker)",
+                "\\s*\\(\(marker)\\)",
+                "\\s*\\[\(marker)\\]",
+                "\\s+\(marker)$"
+            ]
+            return patterns.compactMap { try? NSRegularExpression(pattern: $0, options: .caseInsensitive) }
+        }
+    }()
+
     // MARK: - Title Parsing
 
     /// Parse a movie title to extract year and normalize the text
@@ -397,45 +445,18 @@ enum TitleMatcher {
 
     /// Remove cinema event markers from title (e.g., "The Room – Presented by Greg Sestero" -> "The Room")
     private static func removeEventMarkers(from title: inout String) {
-        // Patterns that indicate event-specific text follows
-        // Using various dash types: - – —
-        let eventPatterns = [
-            #"\s*[–—\-]\s*[Pp]resented\s+by\s+.*$"#,      // – Presented by ...
-            #"\s*[–—\-]\s*[Ii]ntroduced\s+by\s+.*$"#,    // – Introduced by ...
-            #"\s*[–—\-]\s*[Hh]osted\s+by\s+.*$"#,        // – Hosted by ...
-            #"\s*[–—\-]\s*[Ww]ith\s+.*$"#,               // – With ...
-            #"\s*[–—\-]\s*[Ll]ive\s+.*$"#,               // – Live ...
-            #"\s*[–—\-]\s*[Ss]pecial\s+.*$"#,            // – Special ...
-            #"\s*\+\s*[Ss]hort[s]?.*$"#,                  // + Short / + Shorts
-            #"\s*\+\s*Q&?A.*$"#,                          // + Q&A / + QA
-            #"\s*[–—\-]\s*Q&?A.*$"#,                      // – Q&A
-            #"\s*\([Ww]ith\s+Q&?A\)$"#,                   // (with Q&A)
-            #"\s*\([Ll]ive\s+[Cc]ommentary\)$"#,         // (Live Commentary)
-            #"\s*[–—\-]\s*[Ss]ing[\s\-]?[Aa]long.*$"#,   // – Sing-Along / Singalong
-            #"\s*[–—\-]\s*[Dd]ouble\s+[Ff]eature.*$"#,   // – Double Feature
-            #"\s*[–—\-]\s*[Mm]arathon.*$"#,              // – Marathon
-            #"\s*[–—\-]\s*[Ff]ree\s+[Ss]creening.*$"#,   // – Free Screening
-            #"\s*[–—\-]\s*[Ss]neak\s+[Pp]review.*$"#,    // – Sneak Preview
-            #"\s*[–—\-]\s*[Aa]dvance\s+[Ss]creening.*$"#, // – Advance Screening
-            #"\s*:\s*[Tt]he\s+[Ee]xperience.*$"#,        // : The Experience
-        ]
-
-        for pattern in eventPatterns {
-            if let regex = try? NSRegularExpression(pattern: pattern) {
-                title = regex.stringByReplacingMatches(
-                    in: title,
-                    range: NSRange(title.startIndex..., in: title),
-                    withTemplate: ""
-                ).trimmingCharacters(in: .whitespaces)
-            }
+        for regex in eventRegexes {
+            title = regex.stringByReplacingMatches(
+                in: title,
+                range: NSRange(title.startIndex..., in: title),
+                withTemplate: ""
+            ).trimmingCharacters(in: .whitespaces)
         }
     }
 
     /// Extract year from title string, modifying the input to remove the year
     private static func extractYear(from title: inout String) -> Int? {
-        // Pattern: (2021) or [2021] at end of title
-        let bracketPattern = #"\s*[\(\[](19\d{2}|20\d{2})[\)\]]\s*$"#
-        if let regex = try? NSRegularExpression(pattern: bracketPattern),
+        if let regex = bracketYearRegex,
            let match = regex.firstMatch(in: title, range: NSRange(title.startIndex..., in: title)),
            let yearRange = Range(match.range(at: 1), in: title) {
             let year = Int(title[yearRange])
@@ -447,9 +468,7 @@ enum TitleMatcher {
             return year
         }
 
-        // Pattern: standalone year at end (e.g., "Nosferatu 1922")
-        let standalonePattern = #"\s+(19\d{2}|20\d{2})\s*$"#
-        if let regex = try? NSRegularExpression(pattern: standalonePattern),
+        if let regex = standaloneYearRegex,
            let match = regex.firstMatch(in: title, range: NSRange(title.startIndex..., in: title)),
            let yearRange = Range(match.range(at: 1), in: title) {
             let year = Int(title[yearRange])
@@ -466,46 +485,14 @@ enum TitleMatcher {
 
     /// Remove special edition markers from title
     private static func removeSpecialEditionMarkers(from title: inout String) -> Bool {
-        let markers = [
-            "director's cut",
-            "directors cut",
-            "extended cut",
-            "extended edition",
-            "special edition",
-            "final cut",
-            "theatrical cut",
-            "unrated",
-            "remastered",
-            "restored",
-            "reconstructed",
-            "anniversary edition",
-            "collector's edition",
-            "4k restoration",
-            "4k remaster",
-            "criterion"
-        ]
-
         let originalTitle = title
-        for marker in markers {
-            // Remove marker with various separators
-            let patterns = [
-                "\\s*[:\\-–—]\\s*\(marker)",
-                "\\s*\\(\(marker)\\)",
-                "\\s*\\[\(marker)\\]",
-                "\\s+\(marker)$"
-            ]
-
-            for pattern in patterns {
-                if let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) {
-                    title = regex.stringByReplacingMatches(
-                        in: title,
-                        range: NSRange(title.startIndex..., in: title),
-                        withTemplate: ""
-                    ).trimmingCharacters(in: .whitespaces)
-                }
-            }
+        for regex in specialEditionRegexes {
+            title = regex.stringByReplacingMatches(
+                in: title,
+                range: NSRange(title.startIndex..., in: title),
+                withTemplate: ""
+            ).trimmingCharacters(in: .whitespaces)
         }
-
         return title != originalTitle
     }
 

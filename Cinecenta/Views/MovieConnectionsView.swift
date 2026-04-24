@@ -233,7 +233,7 @@ struct MovieConnectionsView: View {
 
     private func relationshipColor(for type: MovieConnection.RelationshipType) -> Color {
         switch type {
-        case .inspiredBy: return .yellow
+        case .inspiredBy, .influences: return .yellow
         case .basedOn: return .purple
         case .remake: return .red
         case .sequel, .prequel: return .green
@@ -613,7 +613,7 @@ struct MovieConnectionsDetailView: View {
 
     private func relationshipColor(for type: MovieConnection.RelationshipType) -> Color {
         switch type {
-        case .inspiredBy: return .yellow
+        case .inspiredBy, .influences: return .yellow
         case .basedOn: return .purple
         case .remake: return .red
         case .sequel, .prequel: return .green
