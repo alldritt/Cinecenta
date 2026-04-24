@@ -18,7 +18,8 @@ final class BackgroundTaskManager {
             forTaskWithIdentifier: backgroundTaskIdentifier,
             using: nil
         ) { task in
-            self.handleAppRefresh(task: task as! BGAppRefreshTask)
+            guard let refreshTask = task as? BGAppRefreshTask else { return }
+            self.handleAppRefresh(task: refreshTask)
         }
     }
 
